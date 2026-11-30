@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>QR Access</title>
-    <!-- Thư viện tạo mã QR -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         * {
@@ -20,31 +19,12 @@
             flex-direction: column;
             min-height: 100vh;
         }
-        /* Thanh tiêu đề trên cùng */
-        .header {
-            background-color: #ffffff;
-            color: #111111;
-            height: 48px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 16px;
-            font-size: 17px;
-            font-weight: 600;
-        }
-        .header-icon {
-            font-size: 20px;
-            color: #333;
-            cursor: pointer;
-            user-select: none;
-        }
-        /* Nội dung chính */
         .container {
             flex: 1;
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 24px 20px;
+            padding: 28px 20px;
         }
         .user-info {
             font-size: 18px;
@@ -53,7 +33,6 @@
             margin-bottom: 20px;
             text-align: center;
         }
-        /* Khung thẻ trắng chứa QR */
         .ticket-card {
             width: 100%;
             max-width: 340px;
@@ -72,7 +51,6 @@
             font-weight: 500;
             position: relative;
         }
-        /* Hai vết khuyết hình bán nguyệt ở viền banner */
         .ticket-banner::before,
         .ticket-banner::after {
             content: "";
@@ -100,8 +78,8 @@
             font-variant-numeric: tabular-nums;
         }
         #qrcode {
-            width: 230px;
-            height: 230px;
+            width: 220px;
+            height: 220px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -129,7 +107,6 @@
             font-weight: 600;
             font-variant-numeric: tabular-nums;
         }
-        /* Ghi chú an ninh bên dưới */
         .notice {
             max-width: 340px;
             margin-top: 24px;
@@ -142,19 +119,13 @@
 </head>
 <body>
 
-    <div class="header">
-        <span class="header-icon">&#8249;</span>
-        <span>QR Access</span>
-        <span class="header-icon">&bull;&bull;&bull;</span>
-    </div>
-
     <div class="container">
-        <div class="user-info" id="userInfo">V23080280 (NGÔ QUÝ THÌN)</div>
+        <div class="user-info">V23080280 (NGÔ QUÝ THÌN)</div>
 
         <div class="ticket-card">
             <div class="ticket-banner">将二维码对准扫描器刷码出场</div>
             <div class="ticket-body">
-                <div class="timestamp" id="currentTime">2026-11-30 18:10:00</div>
+                <div class="timestamp" id="currentTime"></div>
                 <div id="qrcode"></div>
                 <button class="refresh-btn" onclick="refreshCode()">刷新二维码</button>
                 <div class="countdown" id="countdown">01:00:00</div>
@@ -167,9 +138,8 @@
     </div>
 
     <script>
-        let remainingSeconds = 3600; // 1 giờ = 3600 giây
+        let remainingSeconds = 3600;
 
-        // Cập nhật thời gian thực hiện tại theo định dạng YYYY-MM-DD HH:mm:ss
         function updateCurrentTimestamp() {
             const now = new Date();
             const pad = (n) => String(n).padStart(2, '0');
@@ -178,39 +148,40 @@
             return formatted;
         }
 
-        // Tạo chuỗi dữ liệu dài để mã QR dày đặc như ảnh mẫu (2)
         function generateDenseData(ts) {
-            const randomToken = Array.from({ length: 64 }, () =>
+            const token = Array.from({ length: 40 }, () =>
                 Math.floor(Math.random() * 36).toString(36)
             ).join('');
-            const extraPadding = "ACCESS_VERIFY_TOKEN_2026_SEC_GATE_CONTROL_MODULE_V23080280_NGO_QUY_THIN_DATA_BLOCK_0123456789ABCDEF";
-            return `https://ngoquythin2k-design.github.io/PX/?uid=V23080280&name=NGO_QUY_THIN&ts=${encodeURIComponent(ts)}&token=${randomToken}&sig=${extraPadding}${extraPadding}`;
+            return `https://ngoquythin2k-design.github.io/PX/?u=V23080280&n=NGO_QUY_THIN&t=${encodeURIComponent(ts)}&k=${token}&pad=0123456789ABCDEFabcdef9876543210`;
         }
 
-        // Vẽ mã QR dày đặc
         function renderQR(ts) {
             const qrContainer = document.getElementById("qrcode");
+            if (typeof QRCode === "undefined") {
+                qrContainer.textContent = "Đang tải thư viện QR...";
+                return;
+            }
             qrContainer.innerHTML = "";
-            const densePayload = generateDenseData(ts);
-
-            new QRCode(qrContainer, {
-                text: densePayload,
-                width: 230,
-                height: 230,
-                colorDark: "#000000",
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.H // Mức cao nhất giúp mật độ ô dày đặc
-            });
+            try {
+                new QRCode(qrContainer, {
+                    text: generateDenseData(ts),
+                    width: 220,
+                    height: 220,
+                    colorDark: "#000000",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            } catch (e) {
+                qrContainer.textContent = "Lỗi tạo QR";
+            }
         }
 
-        // Làm mới mã QR và đặt lại thời gian
         function refreshCode() {
             const ts = updateCurrentTimestamp();
             renderQR(ts);
             remainingSeconds = 3600;
         }
 
-        // Chạy đồng hồ đếm ngược mỗi giây
         setInterval(() => {
             if (remainingSeconds > 0) {
                 remainingSeconds--;
@@ -221,9 +192,7 @@
             }
         }, 1000);
 
-        // Khởi chạy lần đầu khi tải trang
-        refreshCode();
+        window.addEventListener("load", refreshCode);
     </script>
 </body>
 </html>
-
